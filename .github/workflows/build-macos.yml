@@ -1,0 +1,45 @@
+name: Build macOS (Beshkan)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main", "macos-port" ]
+
+jobs:
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "stable"
+          cache: true
+
+      - name: Enable macOS desktop support
+        run: flutter config --enable-macos-desktop
+
+      - name: Add macOS platform if missing
+        run: |
+          if [ ! -d "macos" ]; then
+            flutter create --platforms=macos .
+          fi
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build macOS app (no codesign)
+        run: flutter build macos --release --no-codesign
+
+      - name: Package .app as zip
+        run: |
+          cd build/macos/Build/Products/Release
+          zip -r ../../../../beshkan-macos-release.zip *.app
+
+      - name: Upload macOS build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: beshkan-macos-release
+          path: build/beshkan-macos-release.zip
